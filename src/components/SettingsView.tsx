@@ -92,7 +92,6 @@ export const SettingsView: React.FC<Props> = ({ config, reload }) => {
 
   return (
     <UygulamaKabugu
-      baslik={false}
       uygulama={app}
       simge={simge}
       surum={surum}

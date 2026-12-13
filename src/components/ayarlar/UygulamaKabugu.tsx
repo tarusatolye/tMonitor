@@ -23,9 +23,6 @@ export interface UygulamaKabuguProps {
   kip?: KabukKipi;
   /** Başlığın sağındaki yuva (kompakt kipte araçlar buraya konur). */
   baslikSag?: ReactNode;
-  /** Başlık satırı (simge + ad). Varsayılan açık; `false` ise ve `baslikSag` yoksa çizilmez
-   *  (ör. pencere başlığı zaten adı gösteren tam kip Ayarlar penceresi). Kompakt kipte hep çizilir. */
-  baslik?: boolean;
   /** Araç çubuğu yuvası (SimgeDugmesi grubu, arama…). Yalnız `tam` kipte ayrı satır; kompaktta başlığın altında. */
   arac?: ReactNode;
   /** Yan panel yuvası (yalnız `tam` kip). */
@@ -43,13 +40,13 @@ export interface UygulamaKabuguProps {
 }
 
 export const UygulamaKabugu: FC<UygulamaKabuguProps> = ({
-  uygulama, simge, kip = 'tam', baslikSag, baslik = true, arac, yan, surum, sistem, onBaglanti, durum, className = '', children,
+  uygulama, simge, kip = 'tam', baslikSag, arac, yan, surum, sistem, onBaglanti, durum, className = '', children,
 }) => {
   const sistemli = kip === 'kompakt' && sistem !== false;
   const ac = (url: string) => (onBaglanti ? onBaglanti(url) : window.open(url, '_blank', 'noopener'));
   return (
   <div className={`tarus-kabuk is-${kip}${sistemli ? ' is-sistem' : ''} ${className}`.trim()}>
-    {(baslik || kip === 'kompakt' || baslikSag) && (
+    {(kip === 'kompakt' || baslikSag) && (
       <header className="tarus-kabuk-baslik">
         <div className="tarus-kabuk-marka-simge">{simge}</div>
         <div className="tarus-kabuk-marka-ad">{uygulama}</div>
