@@ -548,6 +548,22 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.set_shadow(false);
+                // Gölge kapalıyken Windows 11 pencere köşesini de yuvarlamıyor: efekt kare kalıp içteki
+                // yuvarlak çizginin arkasından taşıyordu. Köşeyi DWM'den ayrıca istiyoruz (8 px).
+                if let Ok(hwnd) = w.hwnd() {
+                    use windows::Win32::Graphics::Dwm::{
+                        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+                    };
+                    let kose = DWMWCP_ROUND;
+                    unsafe {
+                        let _ = DwmSetWindowAttribute(
+                            windows::Win32::Foundation::HWND(hwnd.0 as _),
+                            DWMWA_WINDOW_CORNER_PREFERENCE,
+                            std::ptr::from_ref(&kose).cast(),
+                            std::mem::size_of_val(&kose) as u32,
+                        );
+                    }
+                }
             }
 
             // Tepsi popup'ı sistem stilinde: macOS popover vibrancy, Windows Mica (yedek Acrylic).
