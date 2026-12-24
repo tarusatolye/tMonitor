@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { CalendarX, MonitorOff, Play, Plus, Trash2, AppWindow } from "lucide-react";
 import {
-  applyPreset, getAppInfo, getDisplays, onEventPayload, openUrl, saveAppRules, saveDisplayProfile, savePresets, saveSchedules, setShortcut, updateSettings
+  applyPreset, getAppInfo, getDisplays, onEvent, onEventPayload, openUrl, retryMissingDisplays, saveAppRules, saveDisplayProfile, savePresets, saveSchedules, setShortcut, updateSettings
 } from "../api/tauri";
 import { KisayolKutusu } from "./KisayolKutusu";
 import { KlavyeFare } from "./KlavyeFare";
@@ -51,6 +51,14 @@ export const SettingsView: React.FC<Props> = ({ config, reload }) => {
   const save = (next: typeof s) => void updateSettings(next).then(reload);
   const refresh = () => { void getDisplays().then(setDisplays); void getAppInfo().then(setInfo); };
   useEffect(refresh, []);
+  // Monitör geç yanıt verince liste kendiliğinden yenilenir; pencereye dönüşte eksik ekran yeniden denenir.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    void onEvent("displays-changed", () => void getDisplays().then(setDisplays)).then((u) => (un = u));
+    const odak = () => void retryMissingDisplays();
+    window.addEventListener("focus", odak);
+    return () => { un?.(); window.removeEventListener("focus", odak); };
+  }, []);
   const [sayfa, setSayfa] = useState<string>("ekranlar");
   const git = (id: string) => { setSayfa(id); refresh(); };
   // Rust (popup dişlisi, tepsi «Ayarlar…», dock) belirli sayfayı açtırabilir.

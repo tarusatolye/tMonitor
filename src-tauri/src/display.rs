@@ -405,6 +405,11 @@ impl Manager {
         }
     }
 
+    /// Harici bir ekran DDC/CI'ye yanıt vermediği için yazılımsal kipte mi? (yeniden denenmeli)
+    pub fn ddc_missing(&self) -> bool {
+        self.displays.iter().any(|d| d.mode == Mode::Software && !d.builtin)
+    }
+
     pub fn display_name(&self, d: &Display) -> String {
         match self.config.profiles.get(&d.id) {
             Some(p) if !p.custom_name.trim().is_empty() => p.custom_name.clone(),

@@ -9,11 +9,17 @@ use std::time::Duration;
 /// Bir değişiklik olduğunda arayüzü bilgilendiren geri çağrı.
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
 
+/// DDC/CI'ye yanıt vermeyen ekranın yeniden deneme aralıkları (sn). Monitör açılışta geç hazır olursa ekran
+/// yazılımsal kipte kalıp giriş ayarları kaybolmasın; gerçekten DDC'siz ekran da sonsuza dek yoklanmasın.
+const DDC_RETRY_SECS: [u64; 6] = [15, 30, 60, 120, 300, 600];
+
 pub fn start(mgr: Arc<Mutex<Manager>>, notify: Notify) {
     std::thread::spawn(move || {
         let mut last_fired: HashMap<String, String> = HashMap::new();
         let mut last_app: Option<String> = None;
         let mut tick: u64 = 0;
+        let mut ddc_tries = 0usize;
+        let mut ddc_next = DDC_RETRY_SECS[0];
         loop {
             std::thread::sleep(Duration::from_secs(1));
             tick += 1;
@@ -24,6 +30,14 @@ pub fn start(mgr: Arc<Mutex<Manager>>, notify: Notify) {
                 let changed = sig != mgr.lock().unwrap().signature;
                 if changed {
                     crate::display::refresh_async(mgr.clone(), notify.clone());
+                }
+                if changed || !mgr.lock().unwrap().ddc_missing() {
+                    ddc_tries = 0;
+                    ddc_next = tick + DDC_RETRY_SECS[0];
+                } else if ddc_tries < DDC_RETRY_SECS.len() && tick >= ddc_next {
+                    crate::display::refresh_async(mgr.clone(), notify.clone());
+                    ddc_tries += 1;
+                    ddc_next = tick + DDC_RETRY_SECS.get(ddc_tries).copied().unwrap_or(0);
                 }
             }
 

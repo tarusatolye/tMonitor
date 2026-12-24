@@ -59,6 +59,9 @@ export const getDisplays = (): Promise<DisplayInfo[]> =>
 export const refreshDisplays = (readHardware: boolean): Promise<DisplayInfo[]> =>
   isTauriRuntime() ? invoke("refresh_displays", { readHardware }) : Promise.resolve(mockDisplays);
 
+/** Monitör DDC/CI'ye henüz yanıt vermediyse arka planda yeniden dener; sonuç `displays-changed` ile gelir. */
+export const retryMissingDisplays = () => isTauriRuntime() ? invoke<void>("retry_missing_displays") : Promise.resolve();
+
 export const setBrightness = (id: string, value: number) => {
   if (!isTauriRuntime()) { mockDisplays = mockDisplays.map((d) => (d.id === id ? { ...d, brightness: value } : d)); return Promise.resolve(); }
   return invoke<void>("set_brightness", { id, value });

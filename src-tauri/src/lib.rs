@@ -124,6 +124,24 @@ fn refresh_displays(app: AppHandle, st: State<AppState>, read_hardware: bool) ->
     snap
 }
 
+/// Ekran listesi arka planda yenilenince tepsi simgesini ve arayüzü eşitler.
+fn displays_notifier(app: &AppHandle, mgr: &Arc<Mutex<Manager>>) -> automation::Notify {
+    let (app, mgr) = (app.clone(), mgr.clone());
+    Arc::new(move || {
+        let avg = compute_avg_brightness(&mgr.lock().unwrap());
+        sync_tray_icon(&app, avg);
+        let _ = app.emit("displays-changed", ());
+    })
+}
+
+/// Ayarlar açılınca: DDC/CI'ye yanıt vermemiş ekran varsa yeniden dener.
+#[tauri::command(async)]
+fn retry_missing_displays(app: AppHandle, st: State<AppState>) {
+    if st.mgr.lock().unwrap().ddc_missing() {
+        display::refresh_async(st.mgr.clone(), displays_notifier(&app, &st.mgr));
+    }
+}
+
 #[tauri::command]
 fn set_brightness(app: AppHandle, st: State<AppState>, id: String, value: i32) {
     let mut m = st.mgr.lock().unwrap();
@@ -673,24 +691,8 @@ pub fn run() {
             }
 
             // Açılışta liste hemen, DDC okumaları arka planda
-            let h2 = handle.clone();
-            let mgr2 = mgr.clone();
-            display::refresh_async(mgr.clone(), Arc::new(move || {
-                let avg = compute_avg_brightness(&mgr2.lock().unwrap());
-                sync_tray_icon(&h2, avg);
-                let _ = h2.emit("displays-changed", ());
-            }));
-
-            let h3 = handle.clone();
-            let mgr3 = mgr.clone();
-            automation::start(
-                mgr.clone(),
-                Arc::new(move || {
-                    let avg = compute_avg_brightness(&mgr3.lock().unwrap());
-                    sync_tray_icon(&h3, avg);
-                    let _ = h3.emit("displays-changed", ());
-                }),
-            );
+            display::refresh_async(mgr.clone(), displays_notifier(&handle, &mgr));
+            automation::start(mgr.clone(), displays_notifier(&handle, &mgr));
             Ok(())
         })
         .on_window_event(|window, event| match event {
@@ -714,6 +716,7 @@ pub fn run() {
             get_config,
             get_displays,
             refresh_displays,
+            retry_missing_displays,
             set_brightness,
             set_contrast,
             set_temperature,
