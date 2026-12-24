@@ -1,0 +1,20 @@
+name: pano-deneme
+
+on:
+  push:
+    branches: [pano-deneme]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --manifest-path deneme/pano/Cargo.toml
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pano-deneme-windows
+          path: deneme/pano/target/release/pano-deneme.exe
+          if-no-files-found: error

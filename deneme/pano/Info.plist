@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key><string>tr.tarus.monitor-yoneticisi.pano-deneme</string>
+  <key>CFBundleName</key><string>tMonitor Pano Deneme</string>
+  <key>CFBundleDisplayName</key><string>tMonitor Pano Deneme</string>
+  <key>CFBundleExecutable</key><string>pano-deneme</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.0.1</string>
+  <key>CFBundleVersion</key><string>1</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSLocalNetworkUsageDescription</key><string>Aynı ağdaki diğer bilgisayarınızı bulup panoyu paylaşmak için kullanılır.</string>
+  <key>NSBonjourServices</key><array><string>_tmonitor-pano._tcp</string></array>
+</dict>
+</plist>
