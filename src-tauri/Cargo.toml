@@ -1,6 +1,6 @@
 [package]
 name = "monitor-yoneticisi"
-version = "0.1.12"
+version = "0.1.13"
 description = "tMonitor — macOS ve Windows için ekran parlaklık, kontrast, renk sıcaklığı ve giriş kaynağı yöneticisi"
 authors = ["tarusatolye <yazilim@tarus.tr>"]
 license = "MIT"
