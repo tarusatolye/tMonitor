@@ -3,6 +3,7 @@ pub mod cli;
 pub mod color;
 pub mod display;
 pub mod hidpp;
+mod popup_boyut;
 pub mod state;
 #[cfg(target_os = "windows")]
 mod tray_scroll;
@@ -27,9 +28,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager as _, State};
+use tauri::{AppHandle, Emitter, Manager as _, State};
 
-const POPUP_WIDTH: f64 = 340.0;
 
 struct AppState {
     mgr: Arc<Mutex<Manager>>,
@@ -385,8 +385,7 @@ fn set_input_channel(app: AppHandle, st: State<AppState>, id: String, code: i32,
 #[tauri::command]
 fn resize_popup(app: AppHandle, height: f64) {
     if let Some(w) = app.get_webview_window("main") {
-        let h = height.clamp(120.0, 900.0);
-        let _ = w.set_size(LogicalSize::new(POPUP_WIDTH, h));
+        popup_boyut::iste(&w, height);
         if w.is_visible().unwrap_or(false) {
             position_popup(&app);
         }
@@ -453,6 +452,9 @@ fn position_popup(app: &AppHandle) {
 
 fn show_popup(app: &AppHandle) {
     let Some(win) = app.get_webview_window("main") else { return };
+    // Önce tepsinin olduğu ekrana taşı (ölçek oraya göre belirlenir), sonra boyutu uygula ve yeniden hizala.
+    position_popup(app);
+    popup_boyut::uygula(&win);
     position_popup(app);
     let _ = win.show();
     let _ = win.set_focus();
@@ -699,6 +701,17 @@ pub fn run() {
             tauri::WindowEvent::Focused(false) if window.label() == "main" => {
                 let _ = window.hide();
                 *window.app_handle().state::<AppState>().last_hidden.lock().unwrap() = Some(Instant::now());
+            }
+            tauri::WindowEvent::ScaleFactorChanged { .. } if window.label() == "main" => {
+                // Windows önerdiği boyutu bu olaydan sonra yazar: doğru boyut ardından, ayrı görevde uygulanır.
+                let app = window.app_handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let Some(w) = app.get_webview_window("main") else { return };
+                    popup_boyut::uygula(&w);
+                    if w.is_visible().unwrap_or(false) {
+                        position_popup(&app);
+                    }
+                });
             }
             tauri::WindowEvent::CloseRequested { api, .. } if window.label() == "pencere" => {
                 // Kapatınca uygulama tepside kalır; Dock simgesi kalkar.
