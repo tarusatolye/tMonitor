@@ -30,6 +30,8 @@ pub struct DisplayProfile {
     pub temperature: i32,
     pub last_input: i32,
     pub input_aliases: Vec<InputAlias>,
+    /// Giriş kodu → klavye/farenin geçeceği kanal (1'den başlar); kayıt yoksa geçirilmez.
+    pub input_channels: HashMap<i32, u8>,
 }
 impl Default for DisplayProfile {
     fn default() -> Self {
@@ -41,6 +43,7 @@ impl Default for DisplayProfile {
             temperature: 6500,
             last_input: 0,
             input_aliases: vec![],
+            input_channels: HashMap::new(),
         }
     }
 }
@@ -134,6 +137,10 @@ pub struct Settings {
     pub shortcut_bright_up: String,
     pub shortcut_bright_down: String,
     pub shortcut_popup: String,
+    /// Giriş değişince Logitech klavye ve fare de girişe atanan kanala geçer.
+    pub peripheral_switch: bool,
+    /// Geçişe katılmayan cihazların birim kimlikleri.
+    pub peripherals_off: Vec<String>,
 }
 impl Default for Settings {
     fn default() -> Self {
@@ -146,6 +153,8 @@ impl Default for Settings {
             shortcut_bright_up: String::new(),
             shortcut_bright_down: String::new(),
             shortcut_popup: String::new(),
+            peripheral_switch: false,
+            peripherals_off: vec![],
         }
     }
 }

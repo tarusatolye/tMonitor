@@ -4,10 +4,11 @@ import {
   applyPreset, getAppInfo, getDisplays, onEventPayload, openUrl, saveAppRules, saveDisplayProfile, savePresets, saveSchedules, setShortcut, updateSettings
 } from "../api/tauri";
 import { KisayolKutusu } from "./KisayolKutusu";
+import { KlavyeFare } from "./KlavyeFare";
 import { presetLabel, t } from "../i18n";
 import { checkForUpdate, downloadAndInstall, restart, type UpdateState } from "../updater";
 import {
-  ALL, DEFAULT_PRESET_KEYS, type AppInfo, type AppRule, type Config, type DisplayInfo, type InputAlias, type Levels,
+  ALL, DEFAULT_PRESET_KEYS, KNOWN_INPUTS, type AppInfo, type AppRule, type Config, type DisplayInfo, type InputAlias, type Levels,
   type Preset, type Schedule, type ThemeId
 } from "../types/app";
 import {
@@ -19,10 +20,6 @@ const LEGACY_THEMES: Record<string, ThemeId> = {
   dark: "karanlik", light: "modern", emerald: "forest", amethyst: "violet",
   amber: "sunset", rose: "sunset", cyber: "ocean", coffee: "sand"
 };
-
-const KNOWN_INPUTS: Array<[number, string]> = [
-  [0x0f, "DisplayPort 1"], [0x10, "DisplayPort 2"], [0x11, "HDMI 1"], [0x12, "HDMI 2"], [0x1b, "USB-C"]
-];
 
 const REPO = "https://github.com/tarusatolye/tMonitor";
 
@@ -154,7 +151,12 @@ export const SettingsView: React.FC<Props> = ({ config, reload }) => {
         <div className="tarus-ayar-alan">
           <div className="tarus-ayar-icerik-kolon">
             <h2 className="tarus-ayar-baslik">{sayfaBasligi(sayfa)}</h2>
-            {sayfa === "ekranlar" && <Displays lang={lang} displays={displays} setDisplays={setDisplays} config={config} />}
+            {sayfa === "ekranlar" && (
+              <>
+                <Displays lang={lang} displays={displays} setDisplays={setDisplays} config={config} />
+                <KlavyeFare lang={lang} config={config} displays={displays} save={save} reload={reload} />
+              </>
+            )}
             {sayfa === "modlar" && <Modes config={config} displays={displays} reload={reload} />}
             {sayfa === "zamanlama" && <Schedules config={config} displays={displays} reload={reload} />}
             {sayfa === "kurallar" && <Rules config={config} displays={displays} info={info} reload={reload} />}

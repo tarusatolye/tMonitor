@@ -2,6 +2,7 @@ pub mod automation;
 pub mod cli;
 pub mod color;
 pub mod display;
+pub mod hidpp;
 pub mod state;
 #[cfg(target_os = "windows")]
 mod tray_scroll;
@@ -344,6 +345,23 @@ fn save_display_profile(app: AppHandle, st: State<AppState>, id: String, custom_
     drop(m);
     let _ = app.emit("config-changed", ());
     snap
+}
+
+/// Bağlı Logitech klavye ve fareler. HID okuması sürdüğü için ana iş parçacığında çalışmaz.
+#[tauri::command(async)]
+fn get_peripherals() -> hidpp::CevreDurumu {
+    hidpp::tara()
+}
+
+#[tauri::command]
+fn request_input_permission() {
+    hidpp::izin_iste();
+}
+
+#[tauri::command]
+fn set_input_channel(app: AppHandle, st: State<AppState>, id: String, code: i32, channel: u8) {
+    st.mgr.lock().unwrap().set_input_channel(&id, code, channel);
+    let _ = app.emit("config-changed", ());
 }
 
 #[tauri::command]
@@ -708,6 +726,9 @@ pub fn run() {
             save_schedules,
             save_app_rules,
             save_display_profile,
+            get_peripherals,
+            request_input_permission,
+            set_input_channel,
             set_shortcut,
             resize_popup,
             open_settings,

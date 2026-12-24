@@ -94,6 +94,15 @@ const TR: Record<string, string> = {
   shortcutOff: "Atanmadı",
   shortcutChange: "Değiştir",
   shortcutClear: "Temizle",
+  peripherals: "Klavye ve Fare",
+  peripheralSwitch: "Girişle Birlikte Geçir",
+  inputPermission: "Giriş İzleme İzni",
+  allow: "İzin Ver",
+  channelNone: "Geçirme",
+  channelNo: "{n}. kanal",
+  channelEmpty: "Boş",
+  notConnected: "Şu an bağlı değil",
+  thisComputer: "Bu bilgisayar",
   shortcutError: "Kısayol atanamadı: "
 };
 
@@ -191,6 +200,15 @@ const EN: Record<string, string> = {
   shortcutOff: "Not set",
   shortcutChange: "Change",
   shortcutClear: "Clear",
+  peripherals: "Keyboard and Mouse",
+  peripheralSwitch: "Switch with Input",
+  inputPermission: "Input Monitoring Permission",
+  allow: "Allow",
+  channelNone: "Don't switch",
+  channelNo: "Channel {n}",
+  channelEmpty: "Empty",
+  notConnected: "Not connected",
+  thisComputer: "This computer",
   shortcutError: "Could not set shortcut: "
 };
 

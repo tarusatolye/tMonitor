@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
-import type { AppInfo, AppRule, Config, DisplayInfo, InputAlias, Preset, Schedule, Settings } from "../types/app";
+import type { AppInfo, AppRule, Config, DisplayInfo, InputAlias, Peripherals, Preset, Schedule, Settings } from "../types/app";
 
 export function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -31,6 +31,16 @@ const MOCK_CONFIG: Config = {
   })),
   schedules: [],
   appRules: []
+};
+const MOCK_CHANNELS = [
+  { no: 1, ad: "OFIS-PC", esli: true }, { no: 2, ad: "", esli: false }, { no: 3, ad: "MacBook Air", esli: true }
+];
+const MOCK_PERIPHERALS: Peripherals = {
+  izin: true, var: true,
+  cihazlar: [
+    { id: "a1", ad: "MX Keys S", dongle: true, burada: true, kanal: 1, kanallar: MOCK_CHANNELS },
+    { id: "a2", ad: "MX Master 3S", dongle: true, burada: true, kanal: 1, kanallar: MOCK_CHANNELS }
+  ]
 };
 let mockDisplays = MOCK_DISPLAYS.map((d) => ({ ...d }));
 let mockConfig: Config = JSON.parse(JSON.stringify(MOCK_CONFIG));
@@ -80,6 +90,15 @@ export const saveSchedules = (schedules: Schedule[]) => isTauriRuntime() ? invok
 export const saveAppRules = (rules: AppRule[]) => isTauriRuntime() ? invoke<void>("save_app_rules", { rules }) : Promise.resolve();
 export const saveDisplayProfile = (id: string, customName: string, inputAliases: InputAlias[]): Promise<DisplayInfo[]> =>
   isTauriRuntime() ? invoke("save_display_profile", { id, customName, inputAliases }) : Promise.resolve(mockDisplays);
+export const getPeripherals = (): Promise<Peripherals> =>
+  isTauriRuntime() ? invoke("get_peripherals") : Promise.resolve(MOCK_PERIPHERALS);
+export const requestInputPermission = () => isTauriRuntime() ? invoke<void>("request_input_permission") : Promise.resolve();
+export const setInputChannel = (id: string, code: number, channel: number): Promise<void> => {
+  if (isTauriRuntime()) return invoke<void>("set_input_channel", { id, code, channel });
+  const p = mockConfig.profiles[id];
+  mockConfig = { ...mockConfig, profiles: { ...mockConfig.profiles, [id]: { ...p, inputChannels: { ...p?.inputChannels, [code]: channel } } } };
+  return Promise.resolve();
+};
 
 export const resizePopup = (height: number) => isTauriRuntime() ? invoke<void>("resize_popup", { height }) : Promise.resolve();
 export const openUrl = (url: string) => isTauriRuntime() ? invoke<void>("open_url", { url }) : Promise.resolve(void window.open(url, "_blank", "noopener"));

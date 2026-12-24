@@ -38,6 +38,7 @@ export interface DisplayProfile {
   temperature: number;
   lastInput: number;
   inputAliases: InputAlias[];
+  inputChannels?: Record<string, number>;
 }
 
 export interface Levels {
@@ -74,6 +75,29 @@ export interface Settings {
   shortcutBrightUp?: string;
   shortcutBrightDown?: string;
   shortcutPopup?: string;
+  peripheralSwitch?: boolean;
+  peripheralsOff?: string[];
+}
+
+export interface PeripheralChannel {
+  no: number;
+  ad: string;
+  esli: boolean;
+}
+
+export interface Peripheral {
+  id: string;
+  ad: string;
+  dongle: boolean;
+  burada: boolean;
+  kanal: number;
+  kanallar: PeripheralChannel[];
+}
+
+export interface Peripherals {
+  izin: boolean;
+  var: boolean;
+  cihazlar: Peripheral[];
 }
 
 export interface Config {
@@ -90,5 +114,9 @@ export interface AppInfo {
   portable: boolean;
   configPath: string;
 }
+
+export const KNOWN_INPUTS: Array<[number, string]> = [
+  [0x0f, "DisplayPort 1"], [0x10, "DisplayPort 2"], [0x11, "HDMI 1"], [0x12, "HDMI 2"], [0x1b, "USB-C"]
+];
 
 export const DEFAULT_PRESET_KEYS = ["movie", "daylight", "work", "night"];

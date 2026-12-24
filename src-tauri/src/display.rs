@@ -547,10 +547,36 @@ impl Manager {
         self.displays[idx].input_code = code;
         let n = self.displays[idx].native.clone();
         self.profile_mut(id).last_input = code;
+        let kanal = self.peripheral_channel(id, code);
+        let haric = self.config.settings.peripherals_off.clone();
         self.worker.submit(format!("i-{}", id), move || {
-            plat::ddc_set(&n, VCP_INPUT, code);
+            // Monitör komutu almadıysa klavye ve fare de yerinde kalır.
+            if plat::ddc_set(&n, VCP_INPUT, code) {
+                if let Some(kanal) = kanal {
+                    crate::hidpp::gecir(kanal, haric);
+                }
+            }
         });
         self.save_debounced();
+    }
+
+    /// Bu girişe geçilince klavye ve farenin gideceği kanal; özellik kapalıysa ya da atanmadıysa `None`.
+    pub fn peripheral_channel(&self, id: &str, code: i32) -> Option<u8> {
+        if !self.config.settings.peripheral_switch {
+            return None;
+        }
+        self.config.profiles.get(id)?.input_channels.get(&code).copied().filter(|k| *k > 0)
+    }
+
+    /// Girişe kanal atar; 0 atamayı kaldırır.
+    pub fn set_input_channel(&mut self, id: &str, code: i32, kanal: u8) {
+        let kanallar = &mut self.profile_mut(id).input_channels;
+        if kanal == 0 {
+            kanallar.remove(&code);
+        } else {
+            kanallar.insert(code, kanal);
+        }
+        self.save();
     }
 
     /// Donanımdan okunan gerçek giriş kaynağıyla durumu eşitler; değiştiyse `true` döner.

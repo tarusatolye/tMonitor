@@ -7,7 +7,7 @@ use crate::state::{self, Config};
 use std::sync::{Arc, Mutex};
 
 const KNOWN: &[&str] = &[
-    "--probe", "--bench-refresh", "--self-test", "--set-brightness", "--set-contrast", "--set-temp", "--set-input", "--apply-preset", "--help", "-h",
+    "--probe", "--probe-peripherals", "--bench-refresh", "--self-test", "--set-brightness", "--set-contrast", "--set-temp", "--set-input", "--apply-preset", "--help", "-h",
 ];
 
 /// CLI komutu çalıştıysa true (arayüz başlatılmamalı). Çıkış kodunu döndürür.
@@ -24,7 +24,7 @@ pub fn run(args: &[String]) -> Option<i32> {
     match cmd.as_str() {
         "--help" | "-h" => {
             println!(
-                "Monitör Yöneticisi {}\n  --probe                        ekranları ve denetim modlarını listele (yalnız okur)\n  --self-test                    iç denetimleri çalıştır\n  --set-brightness N [--display AD]\n  --set-contrast N   [--display AD]\n  --set-temp K       [--display AD]   (2700-9300)\n  --set-input KOD    --display AD     (15=DP1 16=DP2 17=HDMI1 18=HDMI2 27=USB-C)\n  --apply-preset AD",
+                "Monitör Yöneticisi {}\n  --probe                        ekranları ve denetim modlarını listele (yalnız okur)\n  --probe-peripherals            Logitech klavye ve fareleri kanallarıyla listele (yalnız okur)\n  --self-test                    iç denetimleri çalıştır\n  --set-brightness N [--display AD]\n  --set-contrast N   [--display AD]\n  --set-temp K       [--display AD]   (2700-9300)\n  --set-input KOD    --display AD     (15=DP1 16=DP2 17=HDMI1 18=HDMI2 27=USB-C)\n  --apply-preset AD",
                 env!("CARGO_PKG_VERSION")
             );
             Some(0)
@@ -54,6 +54,18 @@ pub fn run(args: &[String]) -> Option<i32> {
             }
             if m.displays.is_empty() {
                 println!("no displays");
+            }
+            Some(0)
+        }
+        "--probe-peripherals" => {
+            let t0 = std::time::Instant::now();
+            let c = crate::hidpp::tara();
+            println!("permission={} interface={} devices={} ms={}", c.izin, c.var, c.cihazlar.len(), t0.elapsed().as_millis());
+            for d in &c.cihazlar {
+                println!(" - [{}] {} | {} | channel={}", d.id, d.ad, if d.dongle { "Dongle" } else { "Bluetooth" }, d.kanal);
+                for k in &d.kanallar {
+                    println!("   {} {} {}", k.no, if k.esli { "paired" } else { "empty" }, k.ad);
+                }
             }
             Some(0)
         }
@@ -145,6 +157,10 @@ pub fn run(args: &[String]) -> Option<i32> {
             }
             m.flush();
             m.save();
+            if cmd == "--set-input" && m.config.settings.peripheral_switch {
+                // Klavye/fare geçişi arka planda: ilk deneme bitmeden süreç kapanmasın.
+                let _ = crate::hidpp::tara();
+            }
             Some(0)
         }
     }
@@ -173,6 +189,18 @@ fn self_test() -> i32 {
     check("partial JSON loads with defaults", serde_json::from_str::<Config>("{\"settings\":{\"language\":\"en\"}}").map(|c| c.presets.len() == 4).unwrap_or(false));
     check("capabilities parser reads input list", crate::display::parse_input_codes("(prot(monitor)vcp(10 12 14(01 05) 60(0F 11 12) 62))") == vec![0x0F, 0x11, 0x12]);
     check("capabilities parser: no input group", crate::display::parse_input_codes("(vcp(10 12 160(01)))").is_empty());
+    check("HID++ frames and channel rules", crate::hidpp::oz_denetim());
+    {
+        let mut m = Manager::new(Config::default());
+        m.config.settings.peripheral_switch = true;
+        m.config.profiles.insert("x".into(), state::DisplayProfile { input_channels: [(0x11, 3)].into(), ..Default::default() });
+        let json = serde_json::to_string(&m.config).unwrap_or_default();
+        m.config = serde_json::from_str(&json).unwrap_or_default();
+        let on = m.peripheral_channel("x", 0x11) == Some(3) && m.peripheral_channel("x", 0x0F).is_none() && m.peripheral_channel("y", 0x11).is_none();
+        m.config.settings.peripheral_switch = false;
+        check("input channel map", on && m.peripheral_channel("x", 0x11).is_none());
+    }
+    check("peripheral switch off by default", !cfg.settings.peripheral_switch);
     check("default presets", cfg.presets.len() == 4);
     check("default language is tr", cfg.settings.language == "tr");
     check("auto update check on by default", cfg.settings.auto_update_check && cfg.settings.last_update_check == 0);

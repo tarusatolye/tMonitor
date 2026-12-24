@@ -27,6 +27,7 @@
 
 - **Donanımsal DDC/CI kontrolü:** harici monitörlerin parlaklığını (VCP `0x10`), kontrastını (`0x12`) ve giriş kaynağını (`0x60`) doğrudan değiştirir. Windows'ta `dxva2.dll`, Apple Silicon'da `IOAVService` kullanılır.
 - **Giriş kaynağı değiştirici:** `HDMI 1/2`, `DisplayPort 1/2` ve `USB-C` arasında tek tıkla geçiş; girişlere özel ad verilir, kullanılmayanlar gizlenir (Ayarlar → Ekranlar).
+- **Klavye ve fare geçişi (Logitech):** monitörün girişi değişince Easy-Switch destekli klavye ve fare de o girişe atanan bilgisayara geçer (Ayarlar → Ekranlar). Dönüş için öbür bilgisayarda da tMonitor çalışmalıdır; macOS «Giriş İzleme» izni ister.
 - **Dahili ekran ve yazılımsal yedek:** dizüstü panelleri Windows'ta WMI, macOS'ta DisplayServices ile yönetilir; DDC/CI desteklemeyen ekranlar gamma tablosuyla yazılımsal karartılır.
 - **Renk sıcaklığı (2.700 K – 9.300 K):** ekran başına gamma tablosuyla sıcak kehribardan soğuk mavi tonlara geçiş.
 - **Tüm ekranlar ana kontrolü:** tek kaydırıcıyla bağlı bütün ekranların parlaklığı birlikte ayarlanır.
